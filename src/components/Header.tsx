@@ -1,0 +1,89 @@
+import { useAccount, useConnect, useDisconnect, useChainId, useSwitchChain } from 'wagmi'
+import { injectiveEVMTestnet } from '../wagmi'
+import ninjaLogo from '../../ninja-labs-logo.jpg'
+
+function truncateAddress(addr: string) {
+  return `${addr.slice(0, 6)}...${addr.slice(-4)}`
+}
+
+export function Header() {
+  const { address, isConnected } = useAccount()
+  const { connect, connectors, isPending } = useConnect()
+  const { disconnect } = useDisconnect()
+  const chainId = useChainId()
+  const { switchChain } = useSwitchChain()
+
+  const isCorrectChain = chainId === injectiveEVMTestnet.id
+
+  const handleConnect = () => {
+    const metamask = connectors.find(c => c.id === 'io.metamask')
+    if (metamask) connect({ connector: metamask })
+  }
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-[rgba(108,99,255,0.12)] backdrop-blur-md"
+      style={{ background: 'rgba(10,10,15,0.85)' }}>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        {/* Logo */}
+        <div className="flex items-center gap-3">
+          <img src={ninjaLogo} alt="Ninja Labs HQ" className="h-9 w-auto" />
+          <div className="hidden sm:block">
+            <div className="text-xs text-[#A0A0B8] font-medium tracking-widest uppercase">
+              USDC CCTP Demo
+            </div>
+          </div>
+        </div>
+
+        {/* Right side */}
+        <div className="flex items-center gap-3">
+          {/* Network badge */}
+          {isConnected && (
+            <div
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-all ${
+                isCorrectChain
+                  ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+                  : 'bg-red-500/10 text-red-400 border border-red-500/20'
+              }`}
+              onClick={() => !isCorrectChain && switchChain({ chainId: injectiveEVMTestnet.id })}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${isCorrectChain ? 'bg-green-400' : 'bg-red-400'} animate-pulse`} />
+              {isCorrectChain ? 'Injective Testnet' : 'Switch Network'}
+            </div>
+          )}
+
+          {/* Wallet button */}
+          {!isConnected ? (
+            <button
+              className="btn-primary text-sm"
+              onClick={handleConnect}
+              disabled={isPending}
+            >
+              {isPending ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Connecting...
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="2" y="7" width="20" height="14" rx="2" />
+                    <path d="M16 3H8L2 7h20L16 3Z" />
+                  </svg>
+                  Connect Wallet
+                </>
+              )}
+            </button>
+          ) : (
+            <button
+              className="btn-secondary text-sm"
+              onClick={() => disconnect()}
+            >
+              <span className="w-2 h-2 rounded-full bg-[#6C63FF]" />
+              {truncateAddress(address!)}
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
