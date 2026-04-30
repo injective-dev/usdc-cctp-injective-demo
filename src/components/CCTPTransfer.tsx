@@ -121,7 +121,7 @@ export function CCTPTransfer() {
     writeMint({
       address: SEPOLIA_CONTRACTS.MESSAGE_TRANSMITTER_V2,
       abi: messageTransmitterAbi,
-      functionName: 'receiveFinalizedMessage',
+      functionName: 'receiveMessage',
       args: [attMessage as `0x${string}`, attestation as `0x${string}`],
       chainId: sepolia.id,
     })
@@ -443,15 +443,14 @@ export function CCTPTransfer() {
           <div className="card p-4 mt-2">
             <div className="text-xs font-semibold mb-2 text-[#A0A0B8] uppercase tracking-wider">ABI Reference</div>
             <div className="bg-[#0A0A0F] border border-[rgba(108,99,255,0.1)] rounded-xl p-3 font-mono text-xs text-[#A0A0B8] overflow-x-auto">
-              <pre>{`// MessageTransmitterV2 (same addr on all chains)
+              <pre>{`// MessageTransmitter (same addr on all chains via CREATE2)
 // ${SEPOLIA_CONTRACTS.MESSAGE_TRANSMITTER_V2}
-receiveFinalizedMessage(
+receiveMessage(
   bytes message,      // from Circle Iris API
   bytes attestation   // from Circle Iris API
 ) → bool success
 
-// Use when minFinalityThreshold >= 2000 (FINALITY_THRESHOLD_FINALIZED)
-// Our depositForBurn used minFinalityThreshold=2000 ✓`}</pre>
+// Works for both CCTP v1 and v2 messages on Sepolia`}</pre>
             </div>
           </div>
         </div>
