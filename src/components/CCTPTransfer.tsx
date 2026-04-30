@@ -101,6 +101,9 @@ export function CCTPTransfer() {
       abi: erc20Abi,
       functionName: 'approve',
       args: [CONTRACTS.TOKEN_MESSENGER_V2, amountParsed],
+      // Explicitly pin to Injective EVM Testnet — prevents MetaMask from
+      // using whatever chain is currently active in the extension
+      chainId: injectiveEVMTestnet.id,
     })
   }
 
@@ -112,6 +115,8 @@ export function CCTPTransfer() {
       abi: tokenMessengerAbi,
       functionName: 'depositForBurn',
       args: [amountParsed, destDomain, mintRecipient, CONTRACTS.USDC],
+      // Explicitly pin to Injective EVM Testnet
+      chainId: injectiveEVMTestnet.id,
     })
   }
 

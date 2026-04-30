@@ -1,9 +1,38 @@
+import { useState } from 'react'
 import { useAccount, useConnect, useDisconnect, useChainId, useSwitchChain } from 'wagmi'
 import { injectiveEVMTestnet } from '../wagmi'
 import ninjaLogo from '../../ninja-labs-logo.svg'
 
 function truncateAddress(addr: string) {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <button
+      onClick={handleCopy}
+      title={copied ? 'Copied!' : 'Copy address'}
+      className="flex items-center justify-center w-7 h-7 rounded-lg transition-all hover:bg-[rgba(108,99,255,0.15)]"
+      style={{ border: '1px solid rgba(108,99,255,0.2)' }}
+    >
+      {copied ? (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="2.5">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ) : (
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" strokeWidth="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      )}
+    </button>
+  )
 }
 
 export function Header() {
@@ -74,13 +103,16 @@ export function Header() {
               )}
             </button>
           ) : (
-            <button
-              className="btn-secondary text-sm"
-              onClick={() => disconnect()}
-            >
-              <span className="w-2 h-2 rounded-full bg-[#6C63FF]" />
-              {truncateAddress(address!)}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                className="btn-secondary text-sm"
+                onClick={() => disconnect()}
+              >
+                <span className="w-2 h-2 rounded-full bg-[#6C63FF]" />
+                {truncateAddress(address!)}
+              </button>
+              <CopyButton text={address!} />
+            </div>
           )}
         </div>
       </div>
