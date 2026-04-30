@@ -27,8 +27,9 @@ This is fundamentally different from traditional bridges that wrap tokens. With 
 | MessageTransmitterV2 | [`0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275`](https://testnet.blockscout.injective.network/address/0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275) |
 
 **Network Details:**
-- Chain ID: `999`
-- RPC: `https://testnet.rpc.inevm.com/http`
+- Chain ID: `1439`
+- RPC: `https://k8s.testnet.json-rpc.injective.network/`
+- WS: `wss://k8s.testnet.ws.injective.network/`
 - Explorer: https://testnet.blockscout.injective.network
 - Injective CCTP Domain: `36`
 
@@ -228,4 +229,4 @@ Poll this endpoint until `messages[0].status === 'complete'`. The response inclu
 
 ## License
 
-MIT — built by [Ninja Labs HQ](https://ninja-labs.ai)
+MIT — built by [Ninja Labs HQ](https://x.com/NinjaLabsHQ)

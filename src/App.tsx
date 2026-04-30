@@ -60,7 +60,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-[#A0A0B8] text-sm">
             Built by{' '}
-            <a href="https://ninja-labs.ai" target="_blank" rel="noopener noreferrer" className="text-[#A78BFA] hover:text-white transition-colors">
+            <a href="https://x.com/NinjaLabsHQ" target="_blank" rel="noopener noreferrer" className="text-[#A78BFA] hover:text-white transition-colors">
               Ninja Labs HQ
             </a>
             {' '}· USDC CCTP Demo for Injective EVM Testnet

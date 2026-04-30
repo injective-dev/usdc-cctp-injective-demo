@@ -3,8 +3,9 @@ import { injective, injectiveTestnet } from 'wagmi/chains'
 import { metaMask } from 'wagmi/connectors'
 
 // Injective EVM Testnet chain definition
+// Reference: https://docs.injective.network/developers-evm/network-information#injective-evm-testnet
 export const injectiveEVMTestnet = {
-  id: 999,
+  id: 1439,
   name: 'Injective EVM Testnet',
   nativeCurrency: {
     decimals: 18,
@@ -12,8 +13,8 @@ export const injectiveEVMTestnet = {
     symbol: 'INJ',
   },
   rpcUrls: {
-    default: { http: ['https://testnet.rpc.inevm.com/http'] },
-    public: { http: ['https://testnet.rpc.inevm.com/http'] },
+    default: { http: ['https://k8s.testnet.json-rpc.injective.network/'] },
+    public: { http: ['https://k8s.testnet.json-rpc.injective.network/'] },
   },
   blockExplorers: {
     default: {
@@ -50,6 +51,6 @@ export const wagmiConfig = createConfig({
   chains: [injectiveEVMTestnet],
   connectors: [metaMask()],
   transports: {
-    [injectiveEVMTestnet.id]: http('https://testnet.rpc.inevm.com/http'),
+    [injectiveEVMTestnet.id]: http('https://k8s.testnet.json-rpc.injective.network/'),
   },
 })
