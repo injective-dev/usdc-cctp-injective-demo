@@ -1,6 +1,5 @@
 import { createConfig, http } from 'wagmi'
-import { injective, injectiveTestnet } from 'wagmi/chains'
-import { metaMask } from 'wagmi/connectors'
+import { injected } from 'wagmi/connectors'
 
 // Injective EVM Testnet chain definition
 // Reference: https://docs.injective.network/developers-evm/network-information#injective-evm-testnet
@@ -49,7 +48,11 @@ export const CIRCLE_ATTESTATION_API = 'https://iris-api-sandbox.circle.com/v2/me
 
 export const wagmiConfig = createConfig({
   chains: [injectiveEVMTestnet],
-  connectors: [metaMask()],
+  // Use injected() to directly interface with MetaMask browser extension (window.ethereum)
+  // This triggers the native MetaMask popup immediately on click
+  connectors: [
+    injected({ target: 'metaMask' }),
+  ],
   transports: {
     [injectiveEVMTestnet.id]: http('https://k8s.testnet.json-rpc.injective.network/'),
   },

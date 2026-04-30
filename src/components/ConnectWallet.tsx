@@ -1,12 +1,12 @@
 import { useConnect } from 'wagmi'
-import ninjaLogo from '../../ninja-labs-logo.jpg'
+import ninjaLogo from '../../ninja-labs-logo.svg'
 
 export function ConnectWallet() {
   const { connect, connectors, isPending } = useConnect()
 
   const handleConnect = () => {
-    const metamask = connectors.find(c => c.id === 'io.metamask')
-    if (metamask) connect({ connector: metamask })
+    const connector = connectors[0]
+    if (connector) connect({ connector })
   }
 
   return (
@@ -35,7 +35,15 @@ export function ConnectWallet() {
           </div>
         </div>
 
-        <img src={ninjaLogo} alt="Ninja Labs HQ" className="h-10 w-auto mx-auto mb-6 opacity-90" />
+        {/* Logo */}
+        <div className="flex justify-center mb-6">
+          <img
+            src={ninjaLogo}
+            alt="Ninja Labs HQ"
+            className="h-9 w-auto opacity-90"
+            style={{ filter: 'invert(1)' }}
+          />
+        </div>
 
         <h1 className="text-3xl font-bold mb-3">
           USDC <span className="gradient-text">CCTP</span> Demo
@@ -59,9 +67,16 @@ export function ConnectWallet() {
             </>
           ) : (
             <>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="2" y="7" width="20" height="14" rx="2" />
-                <path d="M16 3H8L2 7h20L16 3Z" />
+              {/* MetaMask fox icon */}
+              <svg width="20" height="20" viewBox="0 0 35 33" fill="none">
+                <path d="M32.9582 1L19.8241 10.7183L22.2361 4.9321L32.9582 1Z" fill="#E17726"/>
+                <path d="M2.04834 1L15.0619 10.8028L12.764 4.9321L2.04834 1Z" fill="#E27625"/>
+                <path d="M28.229 23.5334L24.6724 28.9616L32.2 31.0083L34.3208 23.6535L28.229 23.5334Z" fill="#E27625"/>
+                <path d="M0.692383 23.6535L2.80007 31.0083L10.3277 28.9616L6.77108 23.5334L0.692383 23.6535Z" fill="#E27625"/>
+                <path d="M9.93281 14.9025L7.86914 18.0694L15.3158 18.4097L15.0619 10.3564L9.93281 14.9025Z" fill="#E27625"/>
+                <path d="M25.0698 14.9025L19.8646 10.2563L19.7241 18.4097L27.1363 18.0694L25.0698 14.9025Z" fill="#E27625"/>
+                <path d="M10.3277 28.9616L14.8496 26.7949L10.9311 23.7091L10.3277 28.9616Z" fill="#E27625"/>
+                <path d="M20.1519 26.7949L24.6724 28.9616L24.0704 23.7091L20.1519 26.7949Z" fill="#E27625"/>
               </svg>
               Connect MetaMask
             </>
