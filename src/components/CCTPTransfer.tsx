@@ -114,8 +114,19 @@ export function CCTPTransfer() {
       address: CONTRACTS.TOKEN_MESSENGER_V2,
       abi: tokenMessengerAbi,
       functionName: 'depositForBurn',
-      args: [amountParsed, destDomain, mintRecipient, CONTRACTS.USDC],
-      // Explicitly pin to Injective EVM Testnet
+      args: [
+        amountParsed,
+        destDomain,
+        mintRecipient,
+        CONTRACTS.USDC,
+        // destinationCaller: bytes32(0) → anyone can call receiveMessage() on destination
+        '0x0000000000000000000000000000000000000000000000000000000000000000',
+        // maxFee: 0 is valid because TokenMessengerV2.minFee() == 0 on Injective testnet
+        0n,
+        // minFinalityThreshold: 2000 = FINALITY_THRESHOLD_FINALIZED (from FinalityThresholds.sol)
+        2000,
+      ],
+      // Explicitly pin to Injective EVM Testnet — prevents MetaMask from using wrong chain
       chainId: injectiveEVMTestnet.id,
     })
   }
@@ -457,13 +468,16 @@ export function CCTPTransfer() {
           ABI Reference
         </div>
         <div className="bg-[#0A0A0F] border border-[rgba(108,99,255,0.1)] rounded-xl p-4 font-mono text-xs text-[#A0A0B8] overflow-x-auto">
-          <pre>{`// TokenMessengerV2 (Injective Testnet)
+          <pre>{`// TokenMessengerV2 (CCTP v2) — Injective Testnet
 // ${CONTRACTS.TOKEN_MESSENGER_V2}
 depositForBurn(
-  uint256 amount,
-  uint32  destinationDomain,
-  bytes32 mintRecipient,   // padHex(address, { size: 32 })
-  address burnToken        // ${CONTRACTS.USDC}
+  uint256 amount,               // USDC amount (6 decimals)
+  uint32  destinationDomain,    // e.g. 0 = Ethereum Sepolia
+  bytes32 mintRecipient,        // padHex(address, { size: 32 })
+  address burnToken,            // ${CONTRACTS.USDC}
+  bytes32 destinationCaller,    // bytes32(0) = anyone can relay
+  uint256 maxFee,               // max fee in USDC; 0 valid when minFee==0
+  uint32  minFinalityThreshold  // 2000 = FINALIZED (recommended)
 )
 
 // MessageTransmitterV2 — destination chain
