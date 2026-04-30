@@ -19,12 +19,13 @@ export function useAttestation() {
     try {
       const url = `${CIRCLE_ATTESTATION_API}/${INJECTIVE_SOURCE_DOMAIN}?transactionHash=${txHash}`
       const res = await fetch(url)
+      const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(`API error: ${res.status} ${res.statusText}`)
+        // Surface the actual error message from Circle's API response
+        const apiMsg = data?.error ?? data?.message ?? res.statusText
+        throw new Error(`API error ${res.status}: ${apiMsg}`)
       }
-
-      const data = await res.json()
 
       // Circle API v2 response shape
       const msgs = data?.messages ?? []

@@ -40,8 +40,10 @@ export const CCTP_DOMAINS = [
   { id: 7, name: 'OP Sepolia', chainId: 11155420 },
 ] as const
 
-// Injective's CCTP source domain (used for attestation API calls)
-export const INJECTIVE_SOURCE_DOMAIN = 36
+// Injective's CCTP source domain ID as registered with Circle's Iris API
+// Verified: domain 29 returns valid attestations on iris-api-sandbox.circle.com
+// Reference: https://developers.circle.com/cctp/docs/supported-domains
+export const INJECTIVE_SOURCE_DOMAIN = 29
 
 // Circle Attestation API (sandbox)
 export const CIRCLE_ATTESTATION_API = 'https://iris-api-sandbox.circle.com/v2/messages'

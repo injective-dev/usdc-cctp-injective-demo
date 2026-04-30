@@ -152,9 +152,9 @@ export function CCTPTransfer() {
     return () => clearInterval(interval)
   }, [isPolling, doFetch])
 
-  // Stop polling when complete
+  // Stop polling when complete OR on error (don't loop forever on errors)
   useEffect(() => {
-    if (attStatus === 'complete') setIsPolling(false)
+    if (attStatus === 'complete' || attStatus === 'error') setIsPolling(false)
   }, [attStatus])
 
   const isFormValid = amount && Number(amount) > 0 && destAddress && isAddress(destAddress)
