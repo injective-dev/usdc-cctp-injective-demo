@@ -6,6 +6,18 @@
 
 ---
 
+## AI Agent Skill (OpenClaw)
+
+This repo ships a packaged [OpenClaw](https://openclaw.ai) skill that gives AI agents working knowledge of CCTP on Injective — contract addresses, parameter logic, attestation polling, and common failure modes.
+
+```bash
+openclaw skill install https://github.com/Ninja-Labs-Devs/USDC-CCTP-Template/raw/main/cctp-injective.skill
+```
+
+After install, the skill is auto-triggered when the agent is asked to build, debug, or reason about CCTP transfers involving Injective. See [`skill/SKILL.md`](./skill/SKILL.md) for the full source.
+
+---
+
 ## What is CCTP?
 
 Circle's **Cross-Chain Transfer Protocol (CCTP)** enables native USDC transfers between blockchains using a **burn-and-mint** mechanism:
@@ -273,6 +285,59 @@ depositForBurn(
 | Circle Faucet | https://faucet.circle.com |
 | Injective Faucet | https://testnet.faucet.injective.network/ |
 | Sepolia Faucet | https://sepoliafaucet.com |
+
+---
+
+## Troubleshooting
+
+### `delayReason: "insufficient_fee"` — Transaction stuck indefinitely
+
+**Symptom**: Circle Iris API returns `"pending_confirmations"` + `"delayReason": "insufficient_fee"` and never completes.
+
+**Cause**: You used `maxFee = 0` with a low `minFinalityThreshold` (fast mode). Fast finality requires Circle's relayer, which needs a non-zero fee. Without it, the relayer silently ignores the message — forever.
+
+**Confirm it**:
+```bash
+curl "https://iris-api-sandbox.circle.com/v2/messages/{sourceDomain}?transactionHash={txHash}"
+# Look for: "delayReason": "insufficient_fee"
+```
+
+**Fix**: The stuck transaction is unrecoverable. Burn again with the correct parameters:
+
+```ts
+// Sepolia → Injective (fast mode)
+const minFinalityThreshold = 1       // fast finality
+const maxFee = 1000n                  // 0.001 USDC relay fee (deducted from minted amount)
+```
+
+---
+
+### Attestation takes 13–15 minutes (Ethereum Sepolia as source)
+
+**Cause**: `minFinalityThreshold: 2000` on Ethereum source = FINALITY_THRESHOLD_FINALIZED, meaning Circle waits for ~2 Ethereum epochs (~13 min on Sepolia, ~15 min on mainnet).
+
+**Fix**: Use `minFinalityThreshold: 1` + `maxFee: 1000n` (see above) for fast transfers. The dApp does this automatically for the ETH→INJ direction.
+
+> If you already burned with threshold 2000 and `maxFee: 0`, the tx will eventually complete — just keep polling. It's not stuck, it's waiting for finality.
+
+---
+
+### CCTP v2 Parameter Quick Reference
+
+| Source | `minFinalityThreshold` | `maxFee` | Wait time |
+|---|---|---|---|
+| Injective | `2000` | `0n` | ~few seconds |
+| Sepolia (slow, free) | `2000` | `0n` | ~13–15 min |
+| Sepolia (fast, fee) | `1` | `1000n` | ~1–2 min |
+| Sepolia (fast, broken) | `1` | `0n` | ❌ stuck forever |
+
+> The fee (`maxFee`) is deducted from the USDC minted on the destination chain.
+
+---
+
+### More Issues
+
+For additional troubleshooting (wrong network, reverts, balance reads), see [`skill/references/troubleshooting.md`](./skill/references/troubleshooting.md).
 
 ---
 
