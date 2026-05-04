@@ -55,12 +55,18 @@ This is the most common source of bugs:
 
 | Source chain | minFinalityThreshold | maxFee | Result |
 |---|---|---|---|
-| Injective | `2000` (FINALIZED) | `0n` | ✅ Works, ~few seconds |
-| Sepolia | `2000` (FINALIZED) | `0n` | ⚠️ Works but waits **13–15 min** for L1 finality |
-| Sepolia | `1` (fast) | `0n` | ❌ **Stuck forever** — `delayReason: "insufficient_fee"` |
-| Sepolia | `1` (fast) | `1000n` | ✅ Works, ~1–2 min (0.001 USDC fee deducted from minted amount) |
+| Injective | `2000` (Standard) | `0n` | ✅ Standard Transfer, ~0.65 s |
+| Sepolia | `2000` (Standard) | `0n` | ✅ Standard Transfer, ~15–19 min |
+| Sepolia | `≤1000` (Fast) | sufficient | ✅ Fast Transfer, ~20 s |
+| Sepolia | `≤1000` (Fast) | `0n` or too low | ⚠️ Degraded to Standard Transfer, ~15–19 min |
 
-**Rule**: fast finality (`minFinalityThreshold < 2000`) requires `maxFee > 0` on Ethereum chains.
+**Rule**: fast finality (`minFinalityThreshold ≤ 1000`) requires `maxFee ≥ route fee` to stay in fast mode. If `maxFee` is too low, Circle degrades to Standard Transfer — the tx still completes, just slower.
+
+Always query the fee API before setting `maxFee`:
+```
+GET https://iris-api-sandbox.circle.com/v2/burn/USDC/fees/{sourceDomain}/{destDomain}
+```
+See: https://developers.circle.com/cctp/concepts/fees
 
 Recommended values:
 
@@ -110,9 +116,9 @@ See [references/troubleshooting.md](references/troubleshooting.md) for full deta
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `delayReason: "insufficient_fee"` | fast mode with `maxFee=0` | Set `maxFee ≥ 1000n` for ETH source |
-| Waiting >15 min, no attestation | `minFinalityThreshold=2000` on ETH source | Use `minFinalityThreshold=1` + `maxFee=1000n` |
-| `status` stuck at `pending_confirmations` | Either finality wait or insufficient_fee | Check `delayReason` field in API response |
+| `delayReason: "insufficient_fee"` | Fast mode (`≤1000`) with `maxFee` below route fee | Tx completes as Standard (~15–19 min). Next time query fee API and set sufficient `maxFee` |
+| Waiting >15 min, `delayReason: null` | `minFinalityThreshold=2000` on ETH source (Standard Transfer, expected) | Use Fast Transfer (`≤1000`) + sufficient `maxFee` next time |
+| `status` stuck at `pending_confirmations` | Finality wait or degraded to Standard | Check `delayReason` — if `insufficient_fee`, just wait it out (~15–19 min total) |
 
 ## Networks
 

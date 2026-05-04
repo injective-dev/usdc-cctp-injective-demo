@@ -1,35 +1,49 @@
 # CCTP Troubleshooting
 
-## `delayReason: "insufficient_fee"` — Transaction stuck indefinitely
+## `delayReason: "insufficient_fee"` — Transfer degraded to Standard
 
-**Symptom**: Circle Iris API returns `status: "pending_confirmations"` with `delayReason: "insufficient_fee"` and never advances to `"complete"`, no matter how long you wait.
+**Symptom**: Circle Iris API returns `status: "pending_confirmations"` with `delayReason: "insufficient_fee"`. Attestation arrives eventually (~15–19 min), but much slower than expected for a fast transfer request.
 
-**Cause**: You called `depositForBurn` with `maxFee = 0` while using a low `minFinalityThreshold` (fast finality mode). Fast mode uses Circle's relayer network, which requires a non-zero fee. Without it, the relayer silently ignores the message.
+**Cause**: You requested Fast Transfer (`minFinalityThreshold ≤ 1000`) but set `maxFee` below the required fee for the route. Circle cannot use its Fast Transfer allowance and silently degrades the transfer to Standard, which waits for full L1 finality.
+
+**Important**: The transaction is NOT stuck forever. It will complete as a Standard Transfer. Keep polling until `status: "complete"`.
 
 **How to confirm**:
 ```bash
-curl "https://iris-api-sandbox.circle.com/v2/messages/0?transactionHash=YOUR_TX_HASH"
+curl "https://iris-api-sandbox.circle.com/v2/messages/{sourceDomain}?transactionHash=YOUR_TX_HASH"
 # Look for: "delayReason": "insufficient_fee"
 ```
 
-**Fix for affected transaction**: None — the stuck transaction cannot be recovered. You must burn again with correct parameters.
+**Fix**: For future burns, set a sufficient `maxFee`. The recommended approach (per Circle docs) is to query the fee API and add a 20% buffer:
 
-**Fix for future transactions**:
 ```ts
-// Sepolia → Injective (fast mode)
+// Query current fee: GET /v2/burn/USDC/fees/{sourceDomain}/{destDomain}
+// Ethereum source fee: ~1 bps (0.01%)
+
+// Sepolia → Injective (fast mode, safe fixed value for small amounts)
 const minFinalityThreshold = 1
-const maxFee = 1000n   // 0.001 USDC — charged from minted amount on destination
+const maxFee = 1000n   // 0.001 USDC — covers ~1 bps for transfers up to 10 USDC
+                        // For production: query fee API + 20% buffer
 ```
+
+**Fee deduction**: `maxFee` is deducted from the USDC minted on the destination chain.
 
 ---
 
-## Attestation takes 13–15 minutes (Ethereum source)
+## Attestation takes 15–19 minutes (Ethereum source)
 
 **Symptom**: `status: "pending_confirmations"` with `delayReason: null`, waiting >10 minutes.
 
-**Cause**: `minFinalityThreshold: 2000` (FINALITY_THRESHOLD_FINALIZED) on Ethereum source means Circle waits for L1 finalized block (~2 epochs = ~13 min on Sepolia, ~15 min on mainnet).
+**Cause (case 1)**: `minFinalityThreshold: 2000` (Standard Transfer) — Circle waits for ~65 Ethereum blocks (~15–19 min). This is expected and correct; Standard Transfers on Ethereum always take this long.
 
-**Fix**: Use `minFinalityThreshold: 1` with `maxFee: 1000n` (see above). The affected tx will eventually complete (~15 min total from burn time) — just keep polling.
+**Cause (case 2)**: `minFinalityThreshold ≤ 1000` with `maxFee` too low — Circle degrades to Standard Transfer (see `insufficient_fee` above).
+
+**Fix for case 2**: Use `minFinalityThreshold ≤ 1000` with a sufficient `maxFee` to stay in Fast Transfer mode (~20 s on Ethereum).
+
+Per Circle official docs, Fast Transfer on Ethereum takes ~20 seconds (2 block confirmations).
+Standard Transfer takes ~15–19 minutes (~65 blocks).
+
+**Already burned?** Just keep polling — the tx will complete eventually.
 
 ---
 

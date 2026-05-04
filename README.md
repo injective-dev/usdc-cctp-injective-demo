@@ -290,11 +290,13 @@ depositForBurn(
 
 ## Troubleshooting
 
-### `delayReason: "insufficient_fee"` — Transaction stuck indefinitely
+### `delayReason: "insufficient_fee"` — Transfer degraded to Standard
 
-**Symptom**: Circle Iris API returns `"pending_confirmations"` + `"delayReason": "insufficient_fee"` and never completes.
+**Symptom**: Circle Iris API returns `"pending_confirmations"` + `"delayReason": "insufficient_fee"`. Attestation eventually arrives, but after 15–19 minutes instead of seconds.
 
-**Cause**: You used `maxFee = 0` with a low `minFinalityThreshold` (fast mode). Fast finality requires Circle's relayer, which needs a non-zero fee. Without it, the relayer silently ignores the message — forever.
+**Cause**: You requested Fast Transfer (`minFinalityThreshold ≤ 1000`) but set `maxFee` below the required fee for the route. Circle cannot use its fast allowance and degrades the transfer to Standard, which waits for full L1 finality.
+
+> Per Circle docs: Fast Transfer fees on Ethereum are ~1 bps (0.01%). Standard Transfers are always free. See [Circle fee docs](https://developers.circle.com/cctp/concepts/fees) for current rates per chain.
 
 **Confirm it**:
 ```bash
@@ -302,36 +304,46 @@ curl "https://iris-api-sandbox.circle.com/v2/messages/{sourceDomain}?transaction
 # Look for: "delayReason": "insufficient_fee"
 ```
 
-**Fix**: The stuck transaction is unrecoverable. Burn again with the correct parameters:
+**What happens**: The transaction is NOT stuck forever — it will complete as a Standard Transfer (~15–19 min on Ethereum). Keep polling until `status: "complete"`.
+
+**Avoid it next time**: For fast transfers from Ethereum, always set a non-zero `maxFee`. The recommended approach is to query the fee API and add a buffer:
+
+```bash
+# Get current fee for your route
+curl "https://iris-api-sandbox.circle.com/v2/burn/USDC/fees/{sourceDomain}/{destDomain}"
+```
 
 ```ts
 // Sepolia → Injective (fast mode)
-const minFinalityThreshold = 1       // fast finality
-const maxFee = 1000n                  // 0.001 USDC relay fee (deducted from minted amount)
+const minFinalityThreshold = 1
+const maxFee = 1000n   // 0.001 USDC — covers the ~1 bps fee for typical amounts
+                        // For production: query the fee API and add a 20% buffer
 ```
 
 ---
 
-### Attestation takes 13–15 minutes (Ethereum Sepolia as source)
+### Attestation takes 15–19 minutes (Ethereum Sepolia as source)
 
-**Cause**: `minFinalityThreshold: 2000` on Ethereum source = FINALITY_THRESHOLD_FINALIZED, meaning Circle waits for ~2 Ethereum epochs (~13 min on Sepolia, ~15 min on mainnet).
+**Cause**: Either:
+1. `minFinalityThreshold: 2000` (Standard Transfer) — Circle waits for ~65 Ethereum blocks (~15–19 min). This is expected; Standard Transfers on Ethereum always take this long.
+2. `minFinalityThreshold: 1` with insufficient `maxFee` — Circle degrades to Standard Transfer (see above).
 
-**Fix**: Use `minFinalityThreshold: 1` + `maxFee: 1000n` (see above) for fast transfers. The dApp does this automatically for the ETH→INJ direction.
+**Fix for case 2**: Use `minFinalityThreshold: 1` with a sufficient `maxFee` to stay in fast mode (~20 seconds on Ethereum). The dApp does this automatically for the ETH→INJ direction.
 
-> If you already burned with threshold 2000 and `maxFee: 0`, the tx will eventually complete — just keep polling. It's not stuck, it's waiting for finality.
+> Already burned with `threshold=2000` or degraded? The tx will complete eventually — just keep polling. Nothing is broken.
 
 ---
 
 ### CCTP v2 Parameter Quick Reference
 
-| Source | `minFinalityThreshold` | `maxFee` | Wait time |
+| Source | `minFinalityThreshold` | `maxFee` | Result |
 |---|---|---|---|
-| Injective | `2000` | `0n` | ~few seconds |
-| Sepolia (slow, free) | `2000` | `0n` | ~13–15 min |
-| Sepolia (fast, fee) | `1` | `1000n` | ~1–2 min |
-| Sepolia (fast, broken) | `1` | `0n` | ❌ stuck forever |
+| Injective | `2000` | `0n` | ✅ Standard Transfer, ~0.65 s |
+| Sepolia | `2000` | `0n` | ✅ Standard Transfer, ~15–19 min |
+| Sepolia | `≤1000` | sufficient | ✅ Fast Transfer, ~20 s |
+| Sepolia | `≤1000` | `0n` or too low | ⚠️ Degraded to Standard Transfer, ~15–19 min |
 
-> The fee (`maxFee`) is deducted from the USDC minted on the destination chain.
+> The fee is deducted from the USDC minted on the destination chain. See [Circle's fee docs](https://developers.circle.com/cctp/concepts/fees) for current rates.
 
 ---
 
