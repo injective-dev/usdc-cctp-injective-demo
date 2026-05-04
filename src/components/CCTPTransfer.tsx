@@ -329,10 +329,17 @@ export function CCTPTransfer() {
 
   const handleBurn = () => {
     if (!amountParsed || !destAddress || !isAddress(destAddress)) return
-    // minFinalityThreshold:
-    //   INJ source (fast chain, ~3s): 2000 = FINALITY_THRESHOLD_FINALIZED, fine
-    //   ETH Sepolia source: 2000 means full L1 finality (~13-15 min!) — use 1 for testnet demo
+    // CCTP v2 finality + fee strategy:
+    //
+    // INJ source (fast chain ~3s): use FINALITY_THRESHOLD_FINALIZED (2000)
+    //   → standard mode, Circle waits for Injective finality (~few seconds), maxFee = 0 OK
+    //
+    // ETH Sepolia source: FINALITY_THRESHOLD_FINALIZED (2000) = ~13-15 min L1 finality wait
+    //   → use minFinalityThreshold=1 (fast mode) BUT fast mode requires maxFee > 0
+    //   → maxFee = 1000 (0.001 USDC) to pay the Circle relayer — deducted from minted amount
     const minFinalityThreshold = isInjToSep ? 2000 : 1
+    const maxFee = isInjToSep ? 0n : 1000n   // 0.001 USDC relay fee for Sepolia fast mode
+
     writeBurn({
       address: messengerAddr, abi: tokenMessengerAbi, functionName: 'depositForBurn',
       args: [
@@ -341,7 +348,7 @@ export function CCTPTransfer() {
         padHex(destAddress as `0x${string}`, { size: 32 }),
         usdcContract,
         '0x0000000000000000000000000000000000000000000000000000000000000000',
-        0n,
+        maxFee,
         minFinalityThreshold,
       ],
       chainId: srcChainId,
@@ -463,6 +470,21 @@ export function CCTPTransfer() {
                 <div className="text-xs font-mono text-[#A78BFA]">{messengerAddr.slice(0, 10)}…</div>
               </div>
             </div>
+
+            {/* ETH→INJ fast mode fee notice */}
+            {!isInjToSep && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+                className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl"
+                style={{ background: 'rgba(234,179,8,0.06)', border: '1px solid rgba(234,179,8,0.15)' }}
+              >
+                <span className="text-base mt-0.5">⚡</span>
+                <div className="text-xs text-[#A0A0B8]">
+                  <span className="text-yellow-300 font-medium">Fast finality mode</span> — Circle relayer confirms in ~1 min.
+                  A relay fee of <span className="text-white font-mono">0.001 USDC</span> will be deducted from the minted amount on Injective.
+                </div>
+              </motion.div>
+            )}
 
             {/* Amount */}
             <div>
