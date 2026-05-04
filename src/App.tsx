@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAccount } from 'wagmi'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Header } from './components/Header'
 import { ConnectWallet } from './components/ConnectWallet'
 import { Dashboard } from './components/Dashboard'
@@ -14,15 +15,27 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'how', label: 'How It Works', icon: '📖' },
 ]
 
+// Tab animation props (inline to avoid framer-motion Variants typing issues)
+const TAB_INITIAL = { opacity: 0, y: 12 }
+const TAB_ANIMATE = { opacity: 1, y: 0 }
+const TAB_EXIT    = { opacity: 0, y: -8 }
+const TAB_TRANSITION = { duration: 0.35, ease: 'easeOut' as const }
+
 export default function App() {
   const { isConnected } = useAccount()
   const [tab, setTab] = useState<Tab>('dashboard')
 
   return (
-    <div className="min-h-screen" style={{ background: '#0A0A0F' }}>
+    <div className="min-h-screen relative overflow-hidden" style={{ background: '#0A0A0F' }}>
+      {/* Ambient background blobs */}
+      <div className="ambient-blob w-[500px] h-[500px] -top-40 -left-32 pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(108,99,255,0.12) 0%, transparent 70%)' }} />
+      <div className="ambient-blob w-[400px] h-[400px] -bottom-20 -right-20 pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(167,139,250,0.09) 0%, transparent 70%)', animationDelay: '3s' }} />
+
       <Header />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 relative z-10">
         {!isConnected ? (
           <ConnectWallet />
         ) : (
@@ -45,12 +58,20 @@ export default function App() {
               ))}
             </div>
 
-            {/* Tab content */}
-            <div key={tab}>
-              {tab === 'dashboard' && <Dashboard />}
-              {tab === 'transfer' && <CCTPTransfer />}
-              {tab === 'how' && <HowItWorks />}
-            </div>
+            {/* Tab content with animation */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={tab}
+                initial={TAB_INITIAL}
+                animate={TAB_ANIMATE}
+                exit={TAB_EXIT}
+                transition={TAB_TRANSITION}
+              >
+                {tab === 'dashboard' && <Dashboard />}
+                {tab === 'transfer' && <CCTPTransfer />}
+                {tab === 'how' && <HowItWorks />}
+              </motion.div>
+            </AnimatePresence>
           </>
         )}
       </main>

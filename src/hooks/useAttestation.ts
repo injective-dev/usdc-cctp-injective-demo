@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { CIRCLE_ATTESTATION_API, INJECTIVE_SOURCE_DOMAIN } from '../wagmi'
+import { CIRCLE_ATTESTATION_API, INJECTIVE_DOMAIN } from '../wagmi'
 
 export type AttestationStatus = 'idle' | 'fetching' | 'pending_confirmations' | 'complete' | 'error'
 
@@ -10,19 +10,22 @@ export interface AttestationResult {
   error?: string
 }
 
-export function useAttestation() {
+/**
+ * Hook to fetch a CCTP attestation from Circle's Iris API.
+ * @param sourceDomain - The CCTP source domain ID (default: INJECTIVE_DOMAIN = 29)
+ */
+export function useAttestation(sourceDomain: number = INJECTIVE_DOMAIN) {
   const [result, setResult] = useState<AttestationResult>({ status: 'idle' })
 
   const fetchAttestation = useCallback(async (txHash: string) => {
     setResult({ status: 'fetching' })
 
     try {
-      const url = `${CIRCLE_ATTESTATION_API}/${INJECTIVE_SOURCE_DOMAIN}?transactionHash=${txHash}`
+      const url = `${CIRCLE_ATTESTATION_API}/${sourceDomain}?transactionHash=${txHash}`
       const res = await fetch(url)
       const data = await res.json()
 
       if (!res.ok) {
-        // Surface the actual error message from Circle's API response
         const apiMsg = data?.error ?? data?.message ?? res.statusText
         throw new Error(`API error ${res.status}: ${apiMsg}`)
       }
@@ -50,7 +53,7 @@ export function useAttestation() {
         error: err instanceof Error ? err.message : 'Unknown error',
       })
     }
-  }, [])
+  }, [sourceDomain])
 
   const reset = useCallback(() => {
     setResult({ status: 'idle' })

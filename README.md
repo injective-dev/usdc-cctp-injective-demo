@@ -1,6 +1,6 @@
-# USDC CCTP Demo — Injective EVM Testnet
+# USDC CCTP Demo — Injective EVM Testnet ↔ Ethereum Sepolia
 
-> A developer education dApp built by **Ninja Labs HQ** demonstrating how to use Circle's Cross-Chain Transfer Protocol (CCTP) to move USDC natively across blockchains, with Injective EVM Testnet as the source chain.
+> A developer education dApp built by **Ninja Labs HQ** demonstrating how to use Circle's Cross-Chain Transfer Protocol (CCTP) to move USDC natively across blockchains — in **both directions** between Injective EVM Testnet and Ethereum Sepolia.
 
 ![Ninja Labs HQ](./ninja-labs-logo.jpg)
 
@@ -18,7 +18,22 @@ This is fundamentally different from traditional bridges that wrap tokens. With 
 
 ---
 
-## Contract Addresses (Injective EVM Testnet)
+## Transfer Directions
+
+This dApp supports two directions:
+
+| Direction | Source | Destination | Source Domain | Dest Domain |
+|---|---|---|---|---|
+| **INJ → ETH** | Injective EVM Testnet | Ethereum Sepolia | `29` | `0` |
+| **ETH → INJ** | Ethereum Sepolia | Injective EVM Testnet | `0` | `29` |
+
+Switch directions using the **Direction Toggle** at the top of the CCTP Transfer tab. All steps — network switching, attestation polling, and minting — automatically adapt to the selected direction.
+
+---
+
+## Contract Addresses
+
+### Injective EVM Testnet (Chain ID: 1439)
 
 | Contract | Address |
 |---|---|
@@ -29,9 +44,22 @@ This is fundamentally different from traditional bridges that wrap tokens. With 
 **Network Details:**
 - Chain ID: `1439`
 - RPC: `https://k8s.testnet.json-rpc.injective.network/`
-- WS: `wss://k8s.testnet.ws.injective.network/`
 - Explorer: https://testnet.blockscout.injective.network
-- Injective CCTP Domain: `36`
+- CCTP Domain: `29`
+
+### Ethereum Sepolia (Chain ID: 11155111)
+
+| Contract | Address |
+|---|---|
+| USDC | [`0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238`](https://sepolia.etherscan.io/address/0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238) |
+| TokenMessengerV2 | [`0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA`](https://sepolia.etherscan.io/address/0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA) |
+| MessageTransmitterV2 | [`0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275`](https://sepolia.etherscan.io/address/0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275) |
+
+**Network Details:**
+- Chain ID: `11155111`
+- CCTP Domain: `0`
+
+> **Note:** CCTP v2 contracts share the same address across chains via CREATE2 deployment.
 
 ---
 
@@ -40,31 +68,27 @@ This is fundamentally different from traditional bridges that wrap tokens. With 
 Before using this dApp, make sure you have:
 
 1. **MetaMask** browser extension installed
-2. **Injective EVM Testnet** added to MetaMask (the dApp will prompt you to add it automatically)
-3. **Testnet INJ** for gas fees
-4. **Testnet USDC** on Injective (from Circle Faucet)
+2. **Injective EVM Testnet** and/or **Ethereum Sepolia** added to MetaMask (the dApp auto-prompts for network switching)
+3. **Testnet INJ** and/or **Sepolia ETH** for gas fees
+4. **Testnet USDC** on the source chain
 
 ---
 
 ## Getting Testnet Tokens
 
-### 1. Get Testnet INJ (for gas)
+### Testnet INJ (gas on Injective)
 
-Visit the **Injective Testnet Faucet**:
 👉 https://testnet.faucet.injective.network/
 
-Enter your EVM wallet address and request testnet INJ.
+### Testnet Sepolia ETH (gas on Sepolia)
 
-### 2. Get Testnet USDC
+👉 https://sepoliafaucet.com or https://faucet.quicknode.com/ethereum/sepolia
 
-Visit the **Circle Faucet**:
+### Testnet USDC (either chain)
+
 👉 https://faucet.circle.com
 
-- Select **"Injective"** as the network (or whichever chain you want USDC on)
-- Enter your wallet address
-- Request testnet USDC
-
-> **Tip:** If sending USDC *to* Injective from another chain (e.g., Ethereum Sepolia), get USDC on the source chain instead and use CCTP to bridge it in.
+Select the source chain (Injective or Ethereum Sepolia) and request testnet USDC.
 
 ---
 
@@ -111,37 +135,36 @@ After connecting your wallet, the Dashboard shows:
 
 ### CCTP Transfer Tab
 
-The transfer flow is a 3-step wizard:
+#### Step 0 — Select Direction
+
+Use the **Direction Toggle** at the top to choose:
+- 🔵 **INJ → ETH**: Burn on Injective, mint on Sepolia
+- 🔷 **ETH → INJ**: Burn on Sepolia, mint on Injective
+
+Click the ⇅ swap button or the quick-select pills to flip direction. The wizard steps automatically update to reflect the selected direction.
 
 #### Step 1 — Burn USDC
 
-1. Enter the **amount** of USDC to transfer (e.g., `1.00`)
-2. Enter the **recipient address** on the destination chain
-3. Select the **destination chain** (e.g., Ethereum Sepolia)
-4. Click **"Approve USDC"** — this lets the TokenMessenger spend your USDC
-5. After approval confirms, click **"Burn & Send"**
-6. Wait for the burn transaction to confirm (~3-5 seconds on Injective)
+1. The dApp detects if you're on the correct source chain and prompts a switch if needed
+2. Enter the **amount** of USDC to transfer
+3. Enter the **recipient address** on the destination chain
+4. Click **"Approve USDC"** — approves the source TokenMessenger to spend your USDC
+5. After approval, click **"Burn & Send"** — initiates the cross-chain burn
+6. Wait for the burn transaction to confirm
 
 #### Step 2 — Get Attestation
 
 1. Your burn transaction hash is auto-filled
-2. Click **"Fetch Attestation"** — this polls Circle's Iris API
-3. The API will return `pending_confirmations` while Circle waits for enough block confirmations (~1-5 minutes)
-4. Auto-polling runs every 15 seconds
-5. Once `complete`, you'll see the **message bytes** and **attestation signature**
+2. Click **"Fetch Attestation"** — polls Circle's Iris API (sandbox)
+3. The API returns `pending_confirmations` while Circle awaits block confirmations (~1–5 min)
+4. Auto-polling runs every 15 seconds with a visual countdown bar
+5. Once `complete`, the message bytes and attestation signature are shown
 
 #### Step 3 — Mint USDC
 
-1. Switch MetaMask to the **destination chain**
-2. Call `receiveMessage()` on the destination chain's **MessageTransmitter** contract
-3. Pass in the `message` bytes and `attestation` from Step 2
-4. USDC is minted to the recipient address!
-
-> Find destination chain MessageTransmitter addresses at: https://developers.circle.com/cctp/references/contract-addresses
-
-### How It Works Tab
-
-A visual explainer of the CCTP burn-and-mint flow.
+1. The dApp detects if you're on the correct destination chain and prompts a switch
+2. Once on the right network, click **"Mint USDC"**
+3. USDC is minted to the recipient address via `receiveMessage()` on the destination MessageTransmitterV2
 
 ---
 
@@ -150,9 +173,9 @@ A visual explainer of the CCTP burn-and-mint flow.
 ```
 src/
 ├── main.tsx              # App entry point with Wagmi + React Query providers
-├── App.tsx               # Root component with tab navigation
-├── wagmi.ts              # Chain config, contract addresses, Wagmi setup
-├── index.css             # Global styles (Tailwind + custom CSS vars)
+├── App.tsx               # Root component with tab navigation (AnimatePresence)
+├── wagmi.ts              # Chain config, contract addresses, CCTP domains, Wagmi setup
+├── index.css             # Global styles (Tailwind + animations)
 │
 ├── abis/
 │   ├── erc20.ts          # ERC20 ABI (balanceOf, approve, allowance)
@@ -163,18 +186,19 @@ src/
 │   ├── Header.tsx        # Sticky nav with wallet connect + network badge
 │   ├── ConnectWallet.tsx # Landing screen before wallet connected
 │   ├── Dashboard.tsx     # Balances, contract refs, quick links
-│   ├── CCTPTransfer.tsx  # 3-step CCTP transfer wizard
+│   ├── CCTPTransfer.tsx  # Bidirectional 3-step CCTP transfer wizard
 │   ├── HowItWorks.tsx    # Visual CCTP explainer
 │   └── FaucetLinks.tsx   # Quick links to faucets and tools
 │
 └── hooks/
-    ├── useUSDCBalance.ts # Reads USDC + allowance from chain
-    └── useAttestation.ts # Polls Circle Iris API for attestation
+    ├── useUSDCBalance.ts # Reads USDC balance + allowance (direction-aware)
+    └── useAttestation.ts # Polls Circle Iris API (accepts sourceDomain param)
 ```
 
 **Tech Stack:**
 - [React 18](https://react.dev/) + [Vite](https://vitejs.dev/)
 - [Wagmi v2](https://wagmi.sh/) + [Viem](https://viem.sh/) for EVM interactions
+- [Framer Motion](https://www.framer.com/motion/) for animations
 - [TailwindCSS](https://tailwindcss.com/) for styling
 - [@tanstack/react-query](https://tanstack.com/query) for async state
 
@@ -182,23 +206,30 @@ src/
 
 ## Key Implementation Notes
 
+### Bidirectional Transfer Design
+
+The `CCTPTransfer` component accepts a `TransferDirection` state (`'inj→sep'` | `'sep→inj'`) that determines:
+- Which chain to read USDC balance from
+- Which TokenMessenger contract to approve/burn through
+- The `destinationDomain` argument for `depositForBurn`
+- Which `sourceDomain` to poll Circle's Iris API with
+- Which MessageTransmitter to call `receiveMessage` on
+
 ### Address Padding (bytes32)
 
-CCTP requires the `mintRecipient` to be a 32-byte value. Use viem's `padHex`:
+CCTP requires `mintRecipient` to be 32 bytes. Use viem's `padHex`:
 
 ```ts
 import { padHex } from 'viem'
-
 const mintRecipient = padHex(recipientAddress as `0x${string}`, { size: 32 })
 ```
 
 ### USDC Decimals
 
-USDC uses **6 decimal places**. Use `parseUnits` / `formatUnits`:
+USDC uses **6 decimal places**:
 
 ```ts
 import { parseUnits, formatUnits } from 'viem'
-
 const amount = parseUnits('1.00', 6)  // → 1000000n
 const display = formatUnits(1000000n, 6)  // → '1.0'
 ```
@@ -209,7 +240,24 @@ const display = formatUnits(1000000n, 6)  // → '1.0'
 GET https://iris-api-sandbox.circle.com/v2/messages/{sourceDomain}?transactionHash={txHash}
 ```
 
-Poll this endpoint until `messages[0].status === 'complete'`. The response includes `message` (bytes) and `attestation` (signature).
+- **INJ → ETH**: use sourceDomain `29` (Injective)
+- **ETH → INJ**: use sourceDomain `0` (Sepolia)
+
+Poll until `messages[0].status === 'complete'`. The `useAttestation` hook accepts a `sourceDomain` parameter.
+
+### `depositForBurn` Parameters (CCTP v2)
+
+```ts
+depositForBurn(
+  uint256 amount,
+  uint32  destinationDomain,  // 0 = Sepolia, 29 = Injective
+  bytes32 mintRecipient,      // padded to 32 bytes
+  address burnToken,          // source chain USDC address
+  bytes32 destinationCaller,  // 0x0...0 = anyone can relay
+  uint256 maxFee,             // 0 = valid since minFee==0 on testnet
+  uint32  minFinalityThreshold // 2000 = FINALITY_THRESHOLD_FINALIZED
+)
+```
 
 ---
 
@@ -224,6 +272,7 @@ Poll this endpoint until `messages[0].status === 'complete'`. The response inclu
 | Blockscout Explorer | https://testnet.blockscout.injective.network |
 | Circle Faucet | https://faucet.circle.com |
 | Injective Faucet | https://testnet.faucet.injective.network/ |
+| Sepolia Faucet | https://sepoliafaucet.com |
 
 ---
 
