@@ -329,6 +329,10 @@ export function CCTPTransfer() {
 
   const handleBurn = () => {
     if (!amountParsed || !destAddress || !isAddress(destAddress)) return
+    // minFinalityThreshold:
+    //   INJ source (fast chain, ~3s): 2000 = FINALITY_THRESHOLD_FINALIZED, fine
+    //   ETH Sepolia source: 2000 means full L1 finality (~13-15 min!) — use 1 for testnet demo
+    const minFinalityThreshold = isInjToSep ? 2000 : 1
     writeBurn({
       address: messengerAddr, abi: tokenMessengerAbi, functionName: 'depositForBurn',
       args: [
@@ -338,7 +342,7 @@ export function CCTPTransfer() {
         usdcContract,
         '0x0000000000000000000000000000000000000000000000000000000000000000',
         0n,
-        2000,
+        minFinalityThreshold,
       ],
       chainId: srcChainId,
     })
@@ -532,9 +536,20 @@ export function CCTPTransfer() {
             <div>
               <h3 className="text-base font-semibold mb-1">Step 2 — Get Circle Attestation</h3>
               <p className="text-[#A0A0B8] text-sm">
-                Poll Circle's Iris API (sandbox) waiting for the attestation signature. Usually 1–5 min.
-                Source domain: <span className="text-[#A78BFA] font-mono">{attSourceDomain}</span>
+                Circle's Iris API signs the burn message once the source chain reaches finality.
+                {' '}Source domain: <span className="text-[#A78BFA] font-mono">{attSourceDomain}</span>
               </p>
+              {/* Wait-time hint per direction */}
+              <div className="mt-2 flex items-start gap-2 px-3 py-2 rounded-lg"
+                style={{ background: 'rgba(108,99,255,0.06)', border: '1px solid rgba(108,99,255,0.12)' }}>
+                <span className="text-base mt-0.5">⏱</span>
+                <div className="text-xs text-[#A0A0B8]">
+                  {isInjToSep
+                    ? <><span className="text-white font-medium">Injective source:</span> fast finality (~3 s), attestation usually ready in &lt;1 min.</>
+                    : <><span className="text-white font-medium">Ethereum Sepolia source:</span> using fast confirmation (1 block, ~15 s). Attestation should arrive within 1–2 min. <span className="text-yellow-400">Previous burns with slow finality (~2000) can take 13–15 min — those will still complete.</span></>
+                  }
+                </div>
+              </div>
             </div>
 
             <div>
@@ -568,7 +583,11 @@ export function CCTPTransfer() {
                       : attStatus === 'error'  ? 'text-red-400' : 'text-[#A78BFA]'
                     }`}>
                       {attStatus === 'fetching'              && 'Fetching attestation…'}
-                      {attStatus === 'pending_confirmations' && '⏳ Waiting for block confirmations…'}
+                      {attStatus === 'pending_confirmations' && (
+                        isInjToSep
+                          ? '⏳ Waiting for Injective finality… (auto-polling every 15 s)'
+                          : '⏳ Waiting for Ethereum block confirmation… (auto-polling every 15 s)'
+                      )}
                       {attStatus === 'complete'              && '✓ Attestation received! Advancing to Step 3…'}
                       {attStatus === 'error'                 && `Error: ${attError}`}
                     </span>
