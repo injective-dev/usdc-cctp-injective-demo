@@ -1,51 +1,35 @@
-# CCTP Contract Reference
+# CCTP Contract Address Sources
 
-## Injective EVM Testnet
+Do not hardcode contract addresses. Always fetch from the authoritative sources below.
+Addresses can be updated, and the canonical sources are always current.
 
-| Contract | Address | Explorer |
-|---|---|---|
-| USDC | `0x0C382e685bbeeFE5d3d9C29e29E341fEE8E84C5d` | [Blockscout](https://testnet.blockscout.injective.network/token/0x0C382e685bbeeFE5d3d9C29e29E341fEE8E84C5d) |
-| TokenMessengerV2 | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [Blockscout](https://testnet.blockscout.injective.network/address/0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA) |
-| MessageTransmitterV2 | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [Blockscout](https://testnet.blockscout.injective.network/address/0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275) |
+## Official Sources
 
-- **CCTP Domain**: `29`
-- **Chain ID**: `1439`
-- **RPC**: `https://k8s.testnet.json-rpc.injective.network/`
-- **WS**: `wss://k8s.testnet.ws.injective.network/`
-
-## Ethereum Sepolia
-
-| Contract | Address | Explorer |
-|---|---|---|
-| USDC | `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238` | [Etherscan](https://sepolia.etherscan.io/address/0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238) |
-| TokenMessengerV2 | `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA` | [Etherscan](https://sepolia.etherscan.io/address/0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA) |
-| MessageTransmitterV2 | `0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275` | [Etherscan](https://sepolia.etherscan.io/address/0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275) |
-
-- **CCTP Domain**: `0`
-- **Chain ID**: `11155111`
-
-> TokenMessengerV2 and MessageTransmitterV2 are deployed at the same address on both chains via CREATE2.
-
-## Circle Iris API
-
-| Endpoint | URL |
+| What | URL |
 |---|---|
-| Sandbox (testnet) | `https://iris-api-sandbox.circle.com/v2/messages/{sourceDomain}` |
-| Production | `https://iris-api.circle.com/v2/messages/{sourceDomain}` |
+| **Injective USDC + CCTP contracts** | https://docs.injective.network/developers-defi/usdc-stablecoin |
+| **Circle CCTP all-chain contract addresses** | https://developers.circle.com/cctp/references/contract-addresses |
+| **Circle CCTP domain IDs** | https://developers.circle.com/cctp/references/supported-domains |
+| **Circle Iris API reference** | https://developers.circle.com/cctp/reference/getmessages |
 
-Query param: `?transactionHash=0x...`
+## How to Look Up
 
-## CCTP Domain IDs
+1. **Injective contracts** (USDC, TokenMessengerV2, MessageTransmitterV2):
+   → Go to https://docs.injective.network/developers-defi/usdc-stablecoin
+   → Find the "EVM Testnet" or "EVM Mainnet" section
 
-| Chain | Domain ID |
-|---|---|
-| Ethereum (mainnet + testnets) | `0` |
-| Injective | `29` |
-| Avalanche | `1` |
-| Optimism | `2` |
-| Arbitrum | `3` |
-| Base | `6` |
-| Polygon | `7` |
-| Solana | `5` |
+2. **Sepolia and other EVM chains** (USDC, TokenMessengerV2, MessageTransmitterV2):
+   → Go to https://developers.circle.com/cctp/references/contract-addresses
+   → Select "Testnet" tab for testnets
 
-Full list: https://developers.circle.com/cctp/references/supported-domains
+3. **CCTP domain IDs** (needed for depositForBurn and Iris API polling):
+   → Go to https://developers.circle.com/cctp/references/supported-domains
+   → Look up by chain name
+
+## Structural Facts (stable, safe to use without re-checking)
+
+- TokenMessengerV2 and MessageTransmitterV2 are deployed at the **same address across all CCTP v2 chains** via CREATE2 — so one lookup covers both chains
+- Ethereum's CCTP domain ID is `0` on all networks (mainnet and testnets)
+- USDC uses **6 decimal places** on all EVM chains
+- Circle Iris API sandbox: `https://iris-api-sandbox.circle.com/v2/messages/{sourceDomain}`
+- Circle Iris API production: `https://iris-api.circle.com/v2/messages/{sourceDomain}`
